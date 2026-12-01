@@ -1,0 +1,75 @@
+/* VOICE: formal e sereno, como o balcão de um escritório de advocacia; poucas cores, muito ar.
+   IDEA: o papel timbrado do escritório — filete dourado à esquerda, logo no alto, a procuração como peça final.
+   PICTURE: o próprio formulário em uma coluna; ao final, a procuração em A4 exatamente como sairá.
+   COLOUR and TYPE: branco + grafite + dourado/bronze do emblema; Cinzel (estilo Trajan) nos títulos, Poppins na interface, EB Garamond no documento.
+   LAYOUT: coluna única de até 640px, etapas 1-2-3, botões grandes para o celular. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#15130f);--ink:light-dark(#1f1d1a,#efe9df);--muted:light-dark(#6a6257,#a99f90);
+  --line:light-dark(#e3dccf,#3a342b);--field:light-dark(#ffffff,#1d1a15);--soft:light-dark(#f8f5ef,#1b1813);
+  --gold:light-dark(#9a6f1f,#d6a743);--graphite:light-dark(#252320,#d6a743);--on:light-dark(#ffffff,#15130f);--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;left:0;top:0;bottom:0;width:8px;background:linear-gradient(180deg,#c9971c,#7a5a1e 55%,#14100a);z-index:5}
+.top{background:#fff;border-bottom:1px solid #1f1d1a;padding:14px max(5vw,20px) 10px}
+.top .in{max-width:640px;margin:0 auto}
+#logo{display:block;height:74px;width:auto}
+.wrap{max-width:640px;margin:0 auto;padding:28px max(5vw,20px) 40px}
+h1,h2{font-family:Cinzel,"Trajan Pro",Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h1{font-size:clamp(32px,7vw,42px)}h2{font-size:28px}
+.lead{color:var(--muted);margin:0 0 22px}
+.steps{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 26px;flex-wrap:wrap}
+.steps li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.steps li::before{content:attr(data-n);width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px}
+.steps li.on{color:var(--ink);font-weight:500}.steps li.on::before{background:var(--graphite);color:var(--on);border-color:var(--graphite)}
+.steps li+li::after{content:none}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:22px 0 6px}
+legend{font-family:Cinzel,Georgia,serif;font-weight:600;font-size:18px;color:var(--gold);padding:0 10px 0 0}
+.row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.f{grid-column:span 6;margin-bottom:14px}.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}
+label,.lbl{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.opt{font-weight:400;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin-top:5px}
+input[type=text],input[type=email],input[type=date],input[type=tel],select{width:100%;height:48px;padding:0 13px;font:16px Poppins,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+[aria-invalid=true]{border-color:var(--err)!important}
+.msg{color:var(--err);font-size:13px;margin-top:5px}
+.seg{display:flex;gap:10px}.seg label{flex:1;margin:0}
+.seg input{position:absolute;opacity:0}
+.seg span{display:grid;place-items:center;height:48px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:400}
+.seg input:checked+span{background:var(--graphite);color:var(--on);border-color:var(--graphite);font-weight:500}
+.chk{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:14px;cursor:pointer}
+.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:#8a6a2e;flex:none}
+.privacy{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:16px;margin:22px 0 16px;font-size:14px}
+.privacy p{margin:0 0 12px;color:var(--muted)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:0 20px;border-radius:10px;border:1px solid var(--graphite);background:var(--graphite);color:var(--on);font:600 16px Poppins,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.link{background:none;border:0;padding:10px 0;color:var(--gold);font:500 15px Poppins,system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px}
+.summary{border:1px solid var(--err);border-radius:10px;padding:12px 16px;margin-bottom:16px;color:var(--err);font-size:14px}
+.summary ul{margin:6px 0 0;padding-left:18px}
+.prevwrap{position:relative;width:100%;border:1px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:0 10px 30px -18px #000;margin:18px 0 22px;background:#fff}
+.prevwrap .sheet{transform-origin:0 0;position:absolute;left:0;top:0}
+.actions{display:grid;gap:12px}
+.sub{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.note{font-size:14px;color:var(--muted);margin:18px 0 0}
+.after{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:16px;font-size:14px;margin-top:6px}
+.after p{margin:0 0 10px}
+.foot{border-top:1px solid var(--line);margin-top:34px;padding-top:16px;font-size:13px;color:var(--muted)}
+.foot p{margin:0 0 4px}
+#status{font-size:14px;color:var(--muted);min-height:22px;margin-top:10px;text-align:center}
+#render{position:fixed;left:-10000px;top:0}
+/* ---- a folha A4 (794 × 1123 px) ---- */
+.sheet{width:794px;height:1123px;position:relative;background:#fff;color:#000;font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-size:14.67px;line-height:1.27;overflow:hidden;-webkit-font-smoothing:antialiased}
+.sheet .bg{position:absolute;left:0;top:0;width:794px;height:1123px}
+.sheet .tx{position:absolute;left:85px;right:47px;top:142px}
+.sheet p{margin:0;text-align:justify;hyphens:manual}
+.sheet .gap{height:1.27em}
+.sheet .c{text-align:center}
+.sheet a{color:#0563c1;text-decoration:underline}
+.sheet sup{font-size:.62em;line-height:0}
+.sheet .fn{position:absolute;left:85px;right:47px;bottom:196px;font-size:13.33px;line-height:1.15}
+.sheet .fn::before{content:"";display:block;width:192px;border-top:1px solid #000;margin-bottom:5px}
+@media(max-width:600px){body::before{width:5px}#logo{height:60px}.s2,.s3,.s4{grid-column:span 6}.s3.h{grid-column:span 3}.s2.h{grid-column:span 3}}
+@media(prefers-reduced-motion:no-preference){#step2{animation:up .35s ease-out}@keyframes up{from{opacity:0;transform:translateY(10px)}}}
