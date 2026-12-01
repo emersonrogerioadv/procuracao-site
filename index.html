@@ -79,7 +79,7 @@
     </fieldset>
 
     <div class="privacy">
-      <p>Seus dados servem só para montar esta procuração. Nada fica gravado neste site: o documento é gerado no seu próprio aparelho e só chega ao escritório quando você o envia.</p>
+      <p>Seus dados servem só para montar esta procuração. Nada fica gravado neste site: o documento é gerado no seu próprio aparelho e só chega ao escritório quando você o envia.<span id="lgpdAut" hidden> Se você escolher assinar agora, a procuração e os dados dela são enviados ao Autentique, a plataforma de assinatura eletrônica usada pelo escritório.</span></p>
       <label class="chk"><input type="checkbox" id="lgpd" required> Autorizo o uso destes dados pelo escritório para a minha representação, nos termos da LGPD (Lei 13.709/2018).</label>
     </div>
 
@@ -93,6 +93,9 @@
   <p class="lead" style="margin:0">Leia com atenção. Se algo estiver errado, volte e corrija antes de enviar.</p>
   <div class="prevwrap" id="prevwrap"><div class="sheet" id="prev"></div></div>
   <div class="actions">
+    <button class="btn" id="sign" type="button" hidden>Assinar agora</button>
+    <p class="hint" id="signNote" hidden style="margin:-4px 0 4px">A procuração vai para o Autentique, a plataforma de assinatura eletrônica do escritório, e você assina em seguida pelo celular.</p>
+    <div id="ts"></div>
     <button class="btn" id="send" type="button">Enviar ao escritório pelo WhatsApp</button>
     <button class="btn sec" id="pdf" type="button">Baixar PDF</button>
     <div class="sub"><button class="link" id="back" type="button">Corrigir meus dados</button><button class="link" id="docx" type="button">Versão em Word (.docx)</button></div>

@@ -3,6 +3,8 @@
 /* ===== CONFIGURAÇÃO DO ESCRITÓRIO ===== */
 const WHATSAPP = '554431010454';            // número do WhatsApp do escritório (55 + DDD + número) — CONFIRMAR
 const CIDADE_ASSINATURA = 'Sarandi';         // cidade que aparece antes da data
+const ASSINATURA_URL = 'https://procuracao-assinatura.jatolino.workers.dev';             // endereço do servidor da assinatura (pasta worker/); vazio esconde o botão "Assinar agora"
+const TURNSTILE_SITEKEY = '';                // chave pública do Turnstile (anti-robô da Cloudflare); vazio desliga
 
 const $ = id => document.getElementById(id);
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
@@ -189,6 +191,30 @@ $('send').addEventListener('click', () => busy($('send'), 'Preparando o PDF…',
     $('after').hidden = false; $('after').scrollIntoView({behavior: 'smooth', block: 'center'});
   }
 }));
+/* ---- assinatura eletrônica pelo Autentique (servidor em worker/) ---- */
+let tsToken = '', tsWidget = null;
+if (ASSINATURA_URL) {
+  $('sign').hidden = false; $('signNote').hidden = false; $('lgpdAut').hidden = false; $('send').classList.add('sec');
+  $('step2').querySelector('.note').textContent = 'Se preferir enviar pelo WhatsApp, o escritório manda depois o link para você assinar eletronicamente pelo celular.';
+  if (TURNSTILE_SITEKEY) {
+    window.__tsLoad = () => { tsWidget = turnstile.render('#ts', {sitekey: TURNSTILE_SITEKEY, language: 'pt-br', callback: t => { tsToken = t; }, 'expired-callback': () => { tsToken = ''; }}); };
+    const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tsLoad'; s.async = true; document.head.appendChild(s);
+  }
+}
+const tsReset = () => { if (tsWidget !== null && window.turnstile) { turnstile.reset(tsWidget); tsToken = ''; } };
+$('sign').addEventListener('click', () => busy($('sign'), 'Preparando a assinatura…', async () => {
+  if (TURNSTILE_SITEKEY && !tsToken) { status('Aguarde a verificação de segurança logo abaixo e toque de novo.'); return; }
+  const fd = new FormData();
+  fd.append('pdf', await pdfJob, 'procuracao.pdf'); fd.append('nome', D.nome); fd.append('cpf', D.cpf);
+  if (tsToken) fd.append('turnstile', tsToken);
+  let r, j = {};
+  try { r = await fetch(ASSINATURA_URL.replace(/\/$/, '') + '/assinar', {method: 'POST', body: fd}); j = await r.json().catch(() => ({})); }
+  catch { status('Sem conexão com o serviço de assinatura. Verifique a internet ou envie pelo WhatsApp.'); tsReset(); return; }
+  if (!r.ok || !j.link) { status(j.erro || 'Não foi possível preparar a assinatura. Envie pelo WhatsApp.'); tsReset(); return; }
+  status('Abrindo a assinatura…');
+  location.assign(j.link);
+}));
+
 $('pdf').addEventListener('click', () => busy($('pdf'), 'Gerando PDF…', async () => { if (await save(await pdfJob, fileBase() + '.pdf')) status('PDF salvo.'); }));
 $('docx').addEventListener('click', () => busy($('docx'), 'Gerando Word…', async () => { if (await save(await makeDocx(), fileBase() + '.docx')) status('Arquivo Word salvo.'); }));
 }

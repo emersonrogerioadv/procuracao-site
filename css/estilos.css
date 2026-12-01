@@ -9,6 +9,7 @@
   --gold:light-dark(#9a6f1f,#d6a743);--graphite:light-dark(#252320,#d6a743);--on:light-dark(#ffffff,#15130f);--err:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;left:0;top:0;bottom:0;width:8px;background:linear-gradient(180deg,#c9971c,#7a5a1e 55%,#14100a);z-index:5}
 .top{background:#fff;border-bottom:1px solid #1f1d1a;padding:14px max(5vw,20px) 10px}
