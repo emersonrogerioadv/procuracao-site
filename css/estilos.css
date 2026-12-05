@@ -3,11 +3,13 @@
    PICTURE: o próprio formulário em uma coluna; ao final, a procuração em A4 exatamente como sairá.
    COLOUR and TYPE: branco + grafite + dourado/bronze do emblema; Cinzel (estilo Trajan) nos títulos, Poppins na interface, EB Garamond no documento.
    LAYOUT: coluna única de até 640px, etapas 1-2-3, botões grandes para o celular. */
+/* Cores sem light-dark(): em Android com navegador anterior a 2024 ele não existe, e bordas e opções marcadas somem. */
 :root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#15130f);--ink:light-dark(#1f1d1a,#efe9df);--muted:light-dark(#6a6257,#a99f90);
-  --line:light-dark(#e3dccf,#3a342b);--field:light-dark(#ffffff,#1d1a15);--soft:light-dark(#f8f5ef,#1b1813);
-  --gold:light-dark(#9a6f1f,#d6a743);--graphite:light-dark(#252320,#d6a743);--on:light-dark(#ffffff,#15130f);--err:light-dark(#b3261e,#ff8a80)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  --bg:#ffffff;--ink:#1f1d1a;--muted:#6a6257;--line:#e3dccf;--field:#ffffff;--soft:#f8f5ef;
+  --gold:#9a6f1f;--graphite:#252320;--on:#ffffff;--err:#b3261e}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#15130f;--ink:#efe9df;--muted:#a99f90;--line:#3a342b;--field:#1d1a15;--soft:#1b1813;
+  --gold:#d6a743;--graphite:#d6a743;--on:#15130f;--err:#ff8a80}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
