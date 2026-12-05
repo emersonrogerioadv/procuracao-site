@@ -51,7 +51,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,.s
 .summary{border:1px solid var(--err);border-radius:10px;padding:12px 16px;margin-bottom:16px;color:var(--err);font-size:14px}
 .summary ul{margin:6px 0 0;padding-left:18px}
 .prevwrap{position:relative;width:100%;border:1px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:0 10px 30px -18px #000;margin:18px 0 22px;background:#fff}
-.prevwrap .sheet{transform-origin:0 0;position:absolute;left:0;top:0}
+.prevwrap .pages{transform-origin:0 0;position:absolute;left:0;top:0;width:794px}
+.pages .sheet + .sheet{margin-top:24px;box-shadow:0 -24px 0 #d9d4c8}
 .actions{display:grid;gap:12px}
 .sub{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
 .note{font-size:14px;color:var(--muted);margin:18px 0 0}
@@ -66,11 +67,12 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,.s
 .sheet .bg{position:absolute;left:0;top:0;width:794px;height:1123px}
 .sheet .tx{position:absolute;left:85px;right:47px;top:142px}
 .sheet p{margin:0;text-align:justify;hyphens:manual}
+.sheet p.cortado{text-align-last:justify}
 .sheet .gap{height:1.27em}
 .sheet .c{text-align:center}
 .sheet a{color:#0563c1;text-decoration:underline}
 .sheet sup{font-size:.62em;line-height:0}
-.sheet .fn{position:absolute;left:85px;right:47px;bottom:196px;font-size:13.33px;line-height:1.15}
+.sheet .fn{position:absolute;left:85px;right:47px;bottom:100px;font-size:13.33px;line-height:1.15}
 .sheet .fn::before{content:"";display:block;width:192px;border-top:1px solid #000;margin-bottom:5px}
 @media(max-width:600px){body::before{width:5px}#logo{height:60px}.s2,.s3,.s4{grid-column:span 6}.s3.h{grid-column:span 3}.s2.h{grid-column:span 3}}
 @media(prefers-reduced-motion:no-preference){#step2{animation:up .35s ease-out}@keyframes up{from{opacity:0;transform:translateY(10px)}}}

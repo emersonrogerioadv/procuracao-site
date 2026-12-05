@@ -104,25 +104,85 @@ function sheetHTML(D) {
   return `<img class="bg" src="${bgData}" alt="">
   <div class="tx">
     <p class="c"><b>PROCURAÇÃO <i>“AD-JUDICIA ET EXTRA”</i></b></p><div class="gap"></div>
-    <p><b>OUTORGANTE</b></p>
+    <p class="tit"><b>OUTORGANTE</b></p>
     <p><b>${esc(D.nome)}</b>${esc(D.qualif)}</p><div class="gap"></div>
-    <p><b>OUTORGADO</b></p>
+    <p class="tit"><b>OUTORGADO</b></p>
     <p><b>EMERSON ROGÉRIO DE OLIVEIRA FARIAS,</b> advogado, regularmente inscrito na Ordem dos Advogados do Brasil sob n° 65.701 - Subseção de Maringá/PR, integrante de sociedade unipessoal de advocacia<sup>1</sup>, e-mail: <a>emerson@emersonfarias.adv.br</a>, com escritório profissional sito à Rua Castro Alves, n° 903 - Jardim Independência, na cidade e Comarca de Sarandi/PR, telefone: (44) 3101-0454, e-mail: <a>contato@emersonfarias.adv.br</a>.</p><div class="gap"></div>
-    <p><b>PODERES:</b></p>
+    <p class="tit"><b>PODERES:</b></p>
     <p>Pelo presente instrumento particular mandato, ${o} outorgante nomeia e constitui seu advogado o outorgado, a quem confere poderes, inerentes ao bom e fiel cumprimento deste, para o foro em geral, com a cláusula <i>“ad-judicia”</i> e <i>“et-extra”</i>, para atuar a seu favor onde com esta se apresentar, defendendo os interesses e direitos ${d_} outorgante e possa realizar todos os atos que se fizerem necessários para seu regular desenvolvimento e execução, conforme estipulado no artigo 105 do CPC, em qualquer processo administrativo ou judicial onde ${o} outorgante figure como réu, assistente, opoente ou de qualquer forma interessada, podendo propor as ações competentes e defendê-${lo} nas contrárias, ínsitas ao Direito Público, Privado ou Difuso/Misto, usando dos recursos legais e acompanhando-os.</p>
     <p>Confere-lhes, ainda, <b>poderes especiais</b> (art. 105, <i>caput, in fine,</i> CPC) para: receber citação, requerer, alegar e assinar o que convier, arrolar, inquirir e reinquirir testemunhas, fazer defesas orais e escritas, interpor recursos, firmar acordos, desistir, transigir, confessar, renunciar ao direito em que se funda a ação, propor e ratificar queixas ou representações criminais (art. 44 do CPP), receber notificações, firmar compromissos, receber, passar e dar quitações, requerer busca e apreensões, produzir todas e quaisquer espécies de provas, requerer certidões, assinar declarações – inclusive declaração de hipossuficiência -, compromissos e termos de inventariante, promover o levantamento e restituição de quaisquer valores depositados - inclusive os depositados a título de fiança - , podendo para o bom e fiel desempenho deste, praticar todos os atos necessários, como representar ${o} outorgante perante órgãos privados ou públicos sejam eles, Federais, Estaduais ou Municipais, e inclusive substabelecer, com ou sem reserva de poderes.</p><div class="gap"></div>
+    <div class="assin">
     <p>${esc(CIDADE_ASSINATURA)}, ${esc(D.data)}.</p><div class="gap"></div><div class="gap"></div>
     <p class="c"><b>${esc(D.nome)}</b></p>
     <p class="c"><b>CPF ${esc(D.cpf)}</b></p>
+    </div>
   </div>
   <div class="fn"><sup>1</sup> EMERSON ROGÉRIO FARIAS – SOCIEDADE UNIPESSOAL DE ADVOCACIA, inscrito na OAB/PR sob nº 8.472 e no CNPJ/MF sob nº 32.736.293/0001-66.</div>`;
 }
 
 const fontsReady = () => Promise.all(['400 14.67px "EB Garamond"','700 14.67px "EB Garamond"','italic 400 14.67px "EB Garamond"','italic 700 14.67px "EB Garamond"'].map(f => document.fonts.load(f, 'Ação'))).catch(() => {});
+/* ---- laudas: o papel timbrado (1ª folha) se repete em todas ---- */
+const LIMITE_SEM_NOTA = 1012;                      // fim da área de texto, logo acima da linha do rodapé
+const limite = sh => { const fn = sh.querySelector('.fn'); return fn ? fn.offsetTop - 12 : LIMITE_SEM_NOTA; };
+const fim = (sh, el) => sh.querySelector('.tx').offsetTop + el.offsetTop + el.offsetHeight;
+
 /* se o texto crescer (nomes e endereços longos), reduz levemente a letra para manter tudo numa lauda (mínimo 10 pt) */
 function fitSheet(sh) {
-  const tx = sh.querySelector('.tx'), fn = sh.querySelector('.fn'); let fs = 14.67; tx.style.fontSize = '';
-  while (tx.offsetTop + tx.offsetHeight > fn.offsetTop - 16 && fs > 13.4) { fs -= 0.2; tx.style.fontSize = fs + 'px'; }
+  const tx = sh.querySelector('.tx'), cabe = () => fim(sh, tx.lastElementChild) <= limite(sh);
+  let fs = 14.67; tx.style.fontSize = '';
+  while (!cabe() && fs > 13.4) { fs -= 0.2; tx.style.fontSize = fs + 'px'; }
+  if (cabe()) return true;
+  tx.style.fontSize = ''; return false;              // não coube: volta aos 11 pt e usa outra lauda
+}
+
+/* divide um parágrafo na última linha que cabe até "lim"; devolve a parte que vai para a lauda seguinte */
+function dividir(sh, p, lim) {
+  const topo = sh.getBoundingClientRect().top, linha = parseFloat(getComputedStyle(p).lineHeight);
+  const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), cortes = [];
+  while (walker.nextNode()) for (const m of walker.currentNode.data.matchAll(/ +/g)) cortes.push([walker.currentNode, m.index + m[0].length]);
+  const r = document.createRange();
+  const cabe = ([n, o]) => { r.setStart(p, 0); r.setEnd(n, o); return [...r.getClientRects()].every(q => q.bottom - topo <= lim); };
+  let a = 0, b = cortes.length - 1, k = -1;
+  while (a <= b) { const m = (a + b) >> 1; if (cabe(cortes[m])) { k = m; a = m + 1; } else b = m - 1; }
+  if (k < 0) return null;
+  r.setStart(...cortes[k]); r.setEnd(p, p.childNodes.length);
+  const resto = p.cloneNode(false); resto.append(r.extractContents());
+  if (p.offsetHeight < 1.5 * linha) { p.append(...resto.childNodes); return null; }   // sobraria uma linha só
+  p.classList.add('cortado');
+  return resto;
+}
+
+function paginar(primeira) {
+  const folhas = [primeira];
+  for (let sh = primeira; folhas.length < 4;) {
+    const tx = sh.querySelector('.tx'), kids = [...tx.children], lim = limite(sh);
+    let i = kids.findIndex(el => fim(sh, el) > lim);
+    if (i < 0) break;
+    let alvo = lim;
+    // a assinatura nunca fica sozinha: leva junto as últimas linhas do texto
+    if (kids[i].classList.contains('assin') || (kids[i].classList.contains('gap') && kids[i + 1]?.classList.contains('assin'))) {
+      let j = i - 1; while (j >= 0 && !kids[j].matches('p:not(.tit)')) j--;
+      if (j >= 0) { i = j; alvo = Math.min(lim, fim(sh, kids[j]) - 3 * parseFloat(getComputedStyle(kids[j]).lineHeight)); }
+    }
+    const resto = kids[i].matches('p:not(.tit):not(.c)') ? dividir(sh, kids[i], alvo) : null;
+    if (!resto) while (i > 1 && kids[i - 1].classList.contains('tit')) i--;           // título não fica no pé da página
+    const nova = document.createElement('div'); nova.className = 'sheet';
+    nova.innerHTML = `<img class="bg" src="${bgData}" alt=""><div class="tx"></div>`;
+    sh.after(nova);
+    const ntx = nova.querySelector('.tx');
+    if (resto) ntx.append(resto, ...kids.slice(i + 1)); else ntx.append(...kids.slice(i));
+    while (ntx.firstElementChild?.classList.contains('gap')) ntx.firstElementChild.remove();
+    folhas.push(nova); sh = nova;
+  }
+  return folhas;
+}
+
+/* monta as laudas fora da tela (sem escala); quem chama remove o "box" depois */
+function montar(D) {
+  const box = document.createElement('div'); $('render').appendChild(box);
+  box.innerHTML = `<div class="sheet">${sheetHTML(D)}</div>`;
+  const folhas = fitSheet(box.firstChild) ? [box.firstChild] : paginar(box.firstChild);
+  return {box, folhas};
 }
 
 /* ---- arquivos ---- */
@@ -130,16 +190,19 @@ let D = null, pdfJob = null;
 const fileBase = () => 'Procuracao - ' + D.nome.replace(/[\\/:*?"<>|]/g, '').slice(0, 80);
 
 async function makePdf() {
-  const box = $('render'); box.innerHTML = `<div class="sheet">${sheetHTML(D)}</div>`;
   await fontsReady();
-  await new Promise(r => { const im = box.querySelector('img'); im.complete ? r() : (im.onload = im.onerror = r); });
-  fitSheet(box.firstChild);
-  const canvas = await html2canvas(box.firstChild, {scale: 2.5, backgroundColor: '#ffffff', logging: false});
-  const pdf = new jspdf.jsPDF({unit: 'mm', format: 'a4', compress: true});
-  pdf.setProperties({title: 'Procuração — ' + D.nome, author: 'Emerson Rogério Farias Advogados Associados'});
-  pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
-  box.innerHTML = '';
-  return pdf.output('blob');
+  const {box, folhas} = montar(D);
+  try {
+    await Promise.all([...box.querySelectorAll('img')].map(im => new Promise(r => { im.complete ? r() : (im.onload = im.onerror = r); })));
+    const pdf = new jspdf.jsPDF({unit: 'mm', format: 'a4', compress: true});
+    pdf.setProperties({title: 'Procuração — ' + D.nome, author: 'Emerson Rogério Farias Advogados Associados'});
+    for (const [n, folha] of folhas.entries()) {
+      const canvas = await html2canvas(folha, {scale: 2.5, backgroundColor: '#ffffff', logging: false});
+      if (n) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
+    }
+    return pdf.output('blob');
+  } finally { box.remove(); }
 }
 
 async function makeDocx() {
@@ -163,7 +226,7 @@ async function busy(btn, label, fn) {
 }
 
 /* ---- prévia em escala ---- */
-const fit = () => { const w = $('prevwrap').clientWidth, k = w / 794; $('prev').style.transform = `scale(${k})`; $('prevwrap').style.height = (1123 * k) + 'px'; };
+const fit = () => { const w = $('prevwrap').clientWidth, k = w / 794, n = $('prev').children.length || 1; $('prev').style.transform = `scale(${k})`; $('prevwrap').style.height = ((1123 * n + 24 * (n - 1)) * k) + 'px'; };
 const ro = new ResizeObserver(fit); ro.observe($('prevwrap'));
 
 $('f').addEventListener('submit', async e => {
@@ -172,9 +235,10 @@ $('f').addEventListener('submit', async e => {
   await ready;
   D = readData();
   await fontsReady();
-  $('prev').innerHTML = sheetHTML(D);
+  const {box, folhas} = montar(D);
+  $('prev').replaceChildren(...folhas); box.remove();
   $('step1').hidden = true; $('step2').hidden = false; $('after').hidden = true; status('');
-  fit(); fitSheet($('prev')); window.scrollTo({top: 0, behavior: 'smooth'}); $('step2').querySelector('h2').focus?.();
+  fit(); window.scrollTo({top: 0, behavior: 'smooth'}); $('step2').querySelector('h2').focus?.();
   pdfJob = makePdf(); pdfJob.catch(() => {});        // prepara o PDF enquanto a pessoa lê
 });
 $('back').addEventListener('click', () => { $('step2').hidden = true; $('step1').hidden = false; window.scrollTo({top: 0}); });
