@@ -344,11 +344,12 @@ function fitSheet(sh) {
 }
 
 /* divide um parágrafo na última linha que cabe até "lim"; devolve a parte que vai para a lauda seguinte */
+const estilo = el => el.ownerDocument.defaultView.getComputedStyle(el);
 function dividir(sh, p, lim) {
-  const topo = sh.getBoundingClientRect().top, linha = parseFloat(getComputedStyle(p).lineHeight);
-  const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), cortes = [];
+  const topo = sh.getBoundingClientRect().top, linha = parseFloat(estilo(p).lineHeight);
+  const walker = p.ownerDocument.createTreeWalker(p, NodeFilter.SHOW_TEXT), cortes = [];
   while (walker.nextNode()) for (const m of walker.currentNode.data.matchAll(/ +/g)) cortes.push([walker.currentNode, m.index + m[0].length]);
-  const r = document.createRange();
+  const r = p.ownerDocument.createRange();
   const cabe = ([n, o]) => { r.setStart(p, 0); r.setEnd(n, o); return [...r.getClientRects()].every(q => q.bottom - topo <= lim); };
   let a = 0, b = cortes.length - 1, k = -1;
   while (a <= b) { const m = (a + b) >> 1; if (cabe(cortes[m])) { k = m; a = m + 1; } else b = m - 1; }
@@ -370,11 +371,11 @@ function paginar(primeira) {
     // a assinatura nunca fica sozinha: leva junto as últimas linhas do texto
     if (kids[i].classList.contains('assin') || (kids[i].classList.contains('gap') && kids[i + 1]?.classList.contains('assin'))) {
       let j = i - 1; while (j >= 0 && !kids[j].matches('p:not(.tit)')) j--;
-      if (j >= 0) { i = j; alvo = Math.min(lim, fim(sh, kids[j]) - 3 * parseFloat(getComputedStyle(kids[j]).lineHeight)); }
+      if (j >= 0) { i = j; alvo = Math.min(lim, fim(sh, kids[j]) - 3 * parseFloat(estilo(kids[j]).lineHeight)); }
     }
     const resto = kids[i].matches('p:not(.tit):not(.c)') ? dividir(sh, kids[i], alvo) : null;
     if (!resto) while (i > 1 && kids[i - 1].classList.contains('tit')) i--;           // título não fica no pé da página
-    const nova = document.createElement('div'); nova.className = 'sheet';
+    const nova = sh.ownerDocument.createElement('div'); nova.className = 'sheet';
     nova.innerHTML = `<img class="bg" src="${bgData}" alt=""><div class="tx"></div>`;
     sh.after(nova);
     const ntx = nova.querySelector('.tx');
@@ -385,12 +386,18 @@ function paginar(primeira) {
   return folhas;
 }
 
-/* monta as laudas fora da tela (sem escala); quem chama remove o "box" depois */
-function montar(D) {
+const emLaudas = sh => fitSheet(sh) ? [sh] : paginar(sh);
+
+/* folha inteira, ainda sem dividir, fora da tela; quem chama remove o "box" depois */
+function folhaInteira(D) {
   const box = document.createElement('div'); $('render').appendChild(box);
   box.innerHTML = `<div class="sheet">${sheetHTML(D)}</div>`;
-  const folhas = fitSheet(box.firstChild) ? [box.firstChild] : paginar(box.firstChild);
-  return {box, folhas};
+  return box;
+}
+/* monta as laudas fora da tela (sem escala), para a prévia */
+function montar(D) {
+  const box = folhaInteira(D);
+  return {box, folhas: emLaudas(box.firstChild)};
 }
 
 /* ---- arquivos ---- */
@@ -399,13 +406,20 @@ const fileBase = () => 'Procuracao - ' + D.nome.replace(/[\\/:*?"<>|]/g, '').sli
 
 async function makePdf() {
   await fontsReady();
-  const {box, folhas} = montar(D);
+  const box = folhaInteira(D);
   try {
     await Promise.all([...box.querySelectorAll('img')].map(im => new Promise(r => { im.complete ? r() : (im.onload = im.onerror = r); })));
     const pdf = new jspdf.jsPDF({unit: 'mm', format: 'a4', compress: true});
     pdf.setProperties({title: 'Procuração — ' + D.nome, author: 'Emerson Rogério Farias Advogados Associados'});
-    for (const [n, folha] of folhas.entries()) {
-      const canvas = await html2canvas(folha, {scale: 2.5, backgroundColor: '#ffffff', logging: false});
+    // As laudas são divididas dentro da cópia que o html2canvas desenha: alguns celulares aumentam a letra
+    // na tela, e medir num lugar e desenhar em outro cortava a página no lugar errado.
+    for (let n = 0, total = 1; n < total; n++) {
+      const canvas = await html2canvas(box.firstChild, {scale: 2.5, backgroundColor: '#ffffff', logging: false,
+        onclone: (doc, folha) => {
+          const folhas = emLaudas(folha);
+          total = folhas.length;
+          if (n) folha.replaceChildren(...folhas[n].childNodes);          // desenha a lauda n no lugar da primeira
+        }});
       if (n) pdf.addPage();
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
     }

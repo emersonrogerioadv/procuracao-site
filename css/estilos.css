@@ -68,6 +68,10 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,.s
 #status{font-size:14px;color:var(--muted);min-height:22px;margin-top:10px;text-align:center}
 #render{position:fixed;left:-10000px;top:0}
 /* ---- a folha A4 (794 × 1123 px) ---- */
+/* o celular não pode aumentar a letra da folha por conta própria */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.sheet{-webkit-text-size-adjust:none;text-size-adjust:none}
+.sheet .tx,.sheet .tx p,.sheet .fn{max-height:999999px}
 .sheet{width:794px;height:1123px;position:relative;background:#fff;color:#000;font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-size:14.67px;line-height:1.27;overflow:hidden;-webkit-font-smoothing:antialiased}
 .sheet .bg{position:absolute;left:0;top:0;width:794px;height:1123px}
 .sheet .tx{position:absolute;left:85px;right:47px;top:142px}
