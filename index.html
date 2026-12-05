@@ -145,8 +145,13 @@
     </fieldset>
     </div>
 
+    <div class="decl" id="declBox">
+      <label class="chk"><input type="checkbox" id="decl"> <span><b>Gerar também a declaração de hipossuficiência</b> (justiça gratuita)</span></label>
+      <div class="hint">Marque somente se não tiver condições de pagar as despesas do processo sem prejuízo do próprio sustento e da família. Declaração falsa é crime (art. 299 do Código Penal).</div>
+    </div>
+
     <div class="privacy">
-      <p>Seus dados servem só para montar esta procuração. Nada fica gravado neste site: o documento é gerado no seu próprio aparelho e só chega ao escritório quando você o envia.<span id="lgpdAut" hidden> Se você escolher assinar agora, a procuração e os dados dela são enviados ao Autentique, a plataforma de assinatura eletrônica usada pelo escritório.</span> <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
+      <p>Seus dados servem só para montar esta procuração. Nada fica gravado neste site: o documento é gerado no seu próprio aparelho e só chega ao escritório quando você o envia.<span id="lgpdAut" hidden> Se você escolher assinar agora, os documentos e os dados deles são enviados ao Autentique, a plataforma de assinatura eletrônica usada pelo escritório.</span> <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
       <label class="chk"><input type="checkbox" id="lgpd" required> <span id="lgpdTxt">Autorizo o uso destes dados pelo escritório para a minha representação, nos termos da LGPD (Lei 13.709/2018).</span></label>
     </div>
 
@@ -156,9 +161,14 @@
 
 <section id="step2" hidden>
   <ol class="steps"><li data-n="1">Seus dados</li><li class="on" data-n="2">Conferir</li><li data-n="3">Enviar</li></ol>
-  <h2>Confira sua procuração</h2>
+  <h2 id="confTit">Confira sua procuração</h2>
   <p class="lead" style="margin:0">Leia com atenção. Se algo estiver errado, volte e corrija antes de enviar.</p>
+  <h3 class="docTit" id="procTit" hidden>Procuração</h3>
   <div class="prevwrap" id="prevwrap"><div class="pages" id="prev"></div></div>
+  <div id="decPrev" hidden>
+    <h3 class="docTit">Declaração de hipossuficiência</h3>
+    <div class="prevwrap" id="prevwrap2"><div class="pages" id="prev2"></div></div>
+  </div>
   <div class="actions">
     <button class="btn" id="sign" type="button" hidden>Assinar agora</button>
     <p class="hint" id="signNote" hidden style="margin:-4px 0 4px">A procuração vai para o Autentique, a plataforma de assinatura eletrônica do escritório, e você assina em seguida pelo celular.</p>
@@ -166,11 +176,12 @@
     <div class="after" id="links" hidden></div>
     <button class="btn" id="send" type="button">Enviar ao escritório pelo WhatsApp</button>
     <button class="btn sec" id="pdf" type="button">Baixar PDF</button>
-    <div class="sub"><button class="link" id="back" type="button">Corrigir meus dados</button><button class="link" id="docx" type="button">Versão em Word (.docx)</button></div>
+    <button class="btn sec" id="pdf2" type="button" hidden>Baixar PDF da declaração</button>
+    <div class="sub"><button class="link" id="back" type="button">Corrigir meus dados</button><button class="link" id="docx" type="button">Versão em Word (.docx)</button><button class="link" id="docx2" type="button" hidden>Declaração em Word</button></div>
   </div>
   <div id="status" aria-live="polite"></div>
   <div class="after" id="after" hidden>
-    <p><b>PDF salvo no seu aparelho.</b> Agora abra a conversa com o escritório e anexe o arquivo:</p>
+    <p><b id="afterTit">PDF salvo no seu aparelho.</b> Agora abra a conversa com o escritório e anexe o arquivo:</p>
     <a class="btn" id="wa" href="#" target="_blank" rel="noopener">Abrir o WhatsApp do escritório</a>
   </div>
   <p class="note">Depois de receber, o escritório envia o link para você assinar eletronicamente pelo celular.</p>

@@ -140,6 +140,7 @@ let relAtual = '', eraEmpresa = false;
 function ajustar() {
   const p = marcado('para'), emp = p === 'empresa', outro = p !== 'eu', menor = ehMenor(), a = idade($('nasc').value), dois = emp && $('temRep2').checked;
   $('repArea').hidden = !outro; $('tcBox').hidden = p !== 'tc';
+  $('declBox').hidden = emp;                            // empresa: hipossuficiência não se presume
   $('fsEmp').hidden = !emp; $('fsId').hidden = $('fsDoc').hidden = $('fsFil').hidden = emp;
   $('rep2Chk').hidden = !emp; $('rep2Box').hidden = !dois;
   $('civilBox').hidden = $('profBox').hidden = menor;
@@ -285,7 +286,7 @@ function dadosPessoa() {
   if (modo) {
     const [frase, RF] = RELACOES[$('repRel').value], p = pessoaRep('rep', RF);
     const judicial = para === 'tc' ? `, ${RF ? 'nomeada' : 'nomeado'} nos autos nº ${clean($('autos').value)}, da ${clean($('vara').value)} da Comarca de ${clean($('comarca').value)}` : '';
-    reps.push({nome: p.nome, cpf: p.cpf, antes: `, neste ato ${g(modo)} ${frase}, `, depois: `${p.qualif}${judicial}.`});
+    reps.push({nome: p.nome, cpf: p.cpf, F: RF, antes: `, neste ato ${g(modo)} ${frase}, `, depois: `${p.qualif}${judicial}.`});
   }
   const rep = reps[0];
   const assinam = !modo ? [{nome, cpf}]
@@ -297,7 +298,7 @@ function dadosPessoa() {
 function readData() {
   const dados = marcado('para') === 'empresa' ? dadosEmpresa() : dadosPessoa();
   const hoje = new Date(), F = dados.F;
-  return {...dados, data: `${hoje.getDate()} de ${MESES[hoje.getMonth()]} de ${hoje.getFullYear()}`,
+  return {...dados, decl: marcado('para') !== 'empresa' && $('decl').checked, data: `${hoje.getDate()} de ${MESES[hoje.getMonth()]} de ${hoje.getFullYear()}`,
     o: F ? 'a' : 'o', do: F ? 'da' : 'do', lo: F ? 'la' : 'lo'};
 }
 
@@ -326,6 +327,47 @@ function sheetHTML(D) {
     </div>
   </div>
   ${advs.some(a => a.sociedade) ? '<div class="fn"><sup>1</sup> EMERSON ROGÉRIO FARIAS – SOCIEDADE UNIPESSOAL DE ADVOCACIA, inscrito na OAB/PR sob nº 8.472 e no CNPJ/MF sob nº 32.736.293/0001-66.</div>' : ''}`;
+}
+
+/* ---- declaração de hipossuficiência (texto aprovado pelo Dr. Emerson em 05/12/2026) ---- */
+const NOTAS_DECL = [
+  ['Art. 98/CPC', ' A pessoa natural ou jurídica, brasileira ou estrangeira, com insuficiência de recursos para pagar as custas, as despesas processuais e os honorários advocatícios tem direito à gratuidade da justiça, na forma da lei.'],
+  ['Art. 299/CP', ' - Omitir, em documento público ou particular, declaração que dele devia constar, ou nele inserir ou fazer inserir declaração falsa ou diversa da que devia ser escrita, com o fim de prejudicar direito, criar obrigação ou alterar a verdade sobre fato juridicamente relevante:\nPena - reclusão, de um a cinco anos, e multa, se o documento é público, e reclusão de um a três anos, e multa, se o documento é particular.'],
+];
+/* parágrafos como trechos: b = negrito, u = sublinhado, n = chamada de nota. Servem ao PDF e ao Word. */
+function textoDeclaracao(D) {
+  const T = (t, o) => ({t, ...o}), B = {b: true}, U = {u: true};
+  const eu = !D.modo, rep = D.reps[0];
+  const pedido = [T(`, para todos os fins de direito e sob as penas da lei, que não ${eu ? 'tenho' : 'tem'} condições de arcar com as despesas inerentes a qualquer demanda ou processo judicial, sem prejuízo ${eu ? 'do meu sustento e de minha família' : 'do seu sustento e de sua família'}, necessitando, portanto, da concessão do benefício da `),
+    T('Gratuidade da Justiça', B), T(', nos termos do art. 98'), {n: 1},
+    T(` e seguintes da Lei 13.105/2015 (Código de Processo Civil). ${eu ? 'Requeiro' : 'Requer'}, ainda, que o benefício abranja todos os atos do processo.`)];
+  const crime = [T(', caso inverídica a declaração ora prestada, sobretudo a disposta '), T('no art. 299', U), {n: 2, u: true}, T(' do Código Penal.', U)];
+  if (eu) return [
+    [T('Eu, '), T(D.nome, B), T(D.qualif)],
+    [T('DECLARO', B), ...pedido],
+    [T('Declaro', B), T(`, ainda, que tenho conhecimento das sanções penais e processuais a que estarei ${D.F ? 'sujeita' : 'sujeito'}`), ...crime],
+  ];
+  const final = D.modo === 'representado'
+    ? `${rep.F ? 'A' : 'O'} representante declara, ainda, ter conhecimento das sanções penais e processuais a que estará ${rep.F ? 'sujeita' : 'sujeito'}`
+    : `${D.F ? 'A' : 'O'} declarante e ${rep.F ? 'sua' : 'seu'} assistente declaram, ainda, ter conhecimento das sanções penais e processuais a que estarão ${D.F && rep.F ? 'sujeitas' : 'sujeitos'}`;
+  return [
+    [T(D.nome, B), T(D.qualif), T(rep.antes), T(rep.nome, B), T(rep.depois.replace(/\.$/, '') + ', '), T('DECLARA', B), ...pedido],
+    [T(final), ...crime],
+  ];
+}
+function declaracaoHTML(D) {
+  const trecho = x => { let h = x.n ? `<sup>${x.n}</sup>` : inteiro(x.t); if (x.b) h = `<b>${h}</b>`; return x.u ? `<u>${h}</u>` : h; };
+  return `<img class="bg" src="${bgData}" alt="">
+  <div class="tx dec">
+    <p class="c"><b><u>DECLARAÇÃO DE HIPOSSUFICIÊNCIA</u></b></p><div class="gap"></div>
+    ${textoDeclaracao(D).map(p => `<p>${p.map(trecho).join('')}</p>`).join('')}<div class="gap"></div>
+    <div class="assin">
+    <p>${esc(CIDADE_ASSINATURA)}, ${esc(D.data)}.</p><div class="gap"></div><div class="gap"></div>
+    ${D.assinam.map(a => `<p class="c"><b>${esc(a.nome)}</b></p>
+    <p class="c">CPF/MF ${inteiro(a.cpf)}</p>${a.papel ? `<p class="c">${esc(a.papel)}</p>` : ''}`).join('<div class="gap"></div><div class="gap"></div>')}
+    </div>
+  </div>
+  <div class="fn peq">${NOTAS_DECL.map(([art, t], i) => `<p><sup>${i + 1}</sup> <b>${esc(art)}</b>${esc(t).replace('\n', '<br>')}</p>`).join('')}</div>`;
 }
 
 const fontsReady = () => Promise.all(['400 14.67px "EB Garamond"','700 14.67px "EB Garamond"','italic 400 14.67px "EB Garamond"','italic 700 14.67px "EB Garamond"'].map(f => document.fonts.load(f, 'Ação'))).catch(() => {});
@@ -376,7 +418,7 @@ function paginar(primeira) {
     const resto = kids[i].matches('p:not(.tit):not(.c)') ? dividir(sh, kids[i], alvo) : null;
     if (!resto) while (i > 1 && kids[i - 1].classList.contains('tit')) i--;           // título não fica no pé da página
     const nova = sh.ownerDocument.createElement('div'); nova.className = 'sheet';
-    nova.innerHTML = `<img class="bg" src="${bgData}" alt=""><div class="tx"></div>`;
+    nova.innerHTML = `<img class="bg" src="${bgData}" alt=""><div class="${tx.className}"></div>`;
     sh.after(nova);
     const ntx = nova.querySelector('.tx');
     if (resto) ntx.append(resto, ...kids.slice(i + 1)); else ntx.append(...kids.slice(i));
@@ -389,28 +431,28 @@ function paginar(primeira) {
 const emLaudas = sh => fitSheet(sh) ? [sh] : paginar(sh);
 
 /* folha inteira, ainda sem dividir, fora da tela; quem chama remove o "box" depois */
-function folhaInteira(D) {
+function folhaInteira(html) {
   const box = document.createElement('div'); $('render').appendChild(box);
-  box.innerHTML = `<div class="sheet">${sheetHTML(D)}</div>`;
+  box.innerHTML = `<div class="sheet">${html}</div>`;
   return box;
 }
 /* monta as laudas fora da tela (sem escala), para a prévia */
-function montar(D) {
-  const box = folhaInteira(D);
+function montar(html) {
+  const box = folhaInteira(html);
   return {box, folhas: emLaudas(box.firstChild)};
 }
 
 /* ---- arquivos ---- */
-let D = null, pdfJob = null;
-const fileBase = () => 'Procuracao - ' + D.nome.replace(/[\\/:*?"<>|]/g, '').slice(0, 80);
+let D = null, pdfJob = null, pdfDec = null;
+const fileBase = (tipo = 'Procuracao') => tipo + ' - ' + D.nome.replace(/[\\/:*?"<>|]/g, '').slice(0, 80);
 
-async function makePdf() {
+async function makePdf(html, titulo) {
   await fontsReady();
-  const box = folhaInteira(D);
+  const box = folhaInteira(html);
   try {
     await Promise.all([...box.querySelectorAll('img')].map(im => new Promise(r => { im.complete ? r() : (im.onload = im.onerror = r); })));
     const pdf = new jspdf.jsPDF({unit: 'mm', format: 'a4', compress: true});
-    pdf.setProperties({title: 'Procuração — ' + D.nome, author: 'Emerson Rogério Farias Advogados Associados'});
+    pdf.setProperties({title: titulo + ' — ' + D.nome, author: 'Emerson Rogério Farias Advogados Associados'});
     // As laudas são divididas dentro da cópia que o html2canvas desenha: alguns celulares aumentam a letra
     // na tela, e medir num lugar e desenhar em outro cortava a página no lugar errado.
     for (let n = 0, total = 1; n < total; n++) {
@@ -478,6 +520,36 @@ async function makeDocx() {
   return zipTpl.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
 
+/* declaração no Word: usa o modelo da procuração só pela folha (timbrado, margens e estilos) */
+async function makeDocxDecl() {
+  const fonte = '<w:rFonts w:ascii="Garamond" w:hAnsi="Garamond"/>';
+  const run = (t, extra = '') => `<w:r><w:rPr>${fonte}${extra}</w:rPr><w:t xml:space="preserve">${t}</w:t></w:r>`;
+  const par = (runs, {jc = 'both', junto = false, depois = 0} = {}) => `<w:p><w:pPr>${junto ? '<w:keepNext/>' : ''}<w:spacing w:after="${depois}" w:line="360" w:lineRule="auto"/><w:ind w:left="-993" w:right="-142"/><w:jc w:val="${jc}"/></w:pPr>${runs}</w:p>`;
+  const vazio = par('', {junto: true});
+  const trecho = x => x.n
+    ? `<w:r><w:rPr>${fonte}${x.u ? '<w:u w:val="single"/>' : ''}<w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="${x.n}"/></w:r>`
+    : run(inteiroDocx(x.t), (x.b ? '<w:b/><w:bCs/>' : '') + (x.u ? '<w:u w:val="single"/>' : ''));
+  const texto = textoDeclaracao(D);
+  const assinaturas = D.assinam.map((a, i) => {
+    const linhas = [run(esc(a.nome), '<w:b/><w:bCs/>'), run('CPF/MF ' + inteiroDocx(a.cpf))];
+    if (a.papel) linhas.push(run(esc(a.papel)));
+    return linhas.map((r, j) => par(r, {jc: 'center', junto: !(i === D.assinam.length - 1 && j === linhas.length - 1)})).join('');
+  }).join(vazio + vazio);
+  const corpo = par(run('DECLARAÇÃO DE HIPOSSUFICIÊNCIA', '<w:b/><w:bCs/><w:u w:val="single"/>'), {jc: 'center'}) + par('')
+    + texto.map((p, i) => par(p.map(trecho).join(''), {depois: 120, junto: i === texto.length - 1})).join('') + vazio
+    + par(run(esc(`${CIDADE_ASSINATURA}, ${D.data}.`)), {junto: true}) + vazio + vazio + assinaturas;
+  const secao = docXml.lastIndexOf('<w:sectPr'), minimo = docXml.lastIndexOf('<w:p>', secao);   // parágrafo mínimo do fim do modelo
+  const xml = docXml.slice(0, docXml.indexOf('<w:body>') + 8) + corpo + docXml.slice(minimo);
+  const nota = ([art, t], i) => `<w:footnote w:id="${i + 1}"><w:p><w:pPr><w:pStyle w:val="Textodenotaderodap"/><w:ind w:left="-993" w:right="-142"/><w:jc w:val="both"/></w:pPr>`
+    + `<w:r><w:rPr><w:rStyle w:val="Refdenotaderodap"/></w:rPr><w:footnoteRef/></w:r>${run(' ', '<w:sz w:val="18"/><w:szCs w:val="18"/>')}${run(esc(art), '<w:b/><w:bCs/><w:sz w:val="18"/><w:szCs w:val="18"/>')}`
+    + t.split('\n').map((l, j) => (j ? `<w:r><w:br/></w:r>` : '') + run(esc(l), '<w:sz w:val="18"/><w:szCs w:val="18"/>')).join('') + '</w:p></w:footnote>';
+  zipTpl.file('word/document.xml', xml);
+  zipTpl.file('word/_rels/document.xml.rels', relsXml);
+  zipTpl.file('word/footnotes.xml', notasXml.replace(/<w:footnote [^>]*w:id="1"[^>]*>.*?<\/w:footnote>/s, '').replace('</w:footnotes>', () => NOTAS_DECL.map(nota).join('') + '</w:footnotes>'));
+  zipTpl.file('word/styles.xml', stylesXml);
+  return zipTpl.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
 async function save(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
@@ -491,8 +563,9 @@ async function busy(btn, label, fn) {
 }
 
 /* ---- prévia em escala ---- */
-const fit = () => { const w = $('prevwrap').clientWidth, k = w / 794, n = $('prev').children.length || 1; $('prev').style.transform = `scale(${k})`; $('prevwrap').style.height = ((1123 * n + 24 * (n - 1)) * k) + 'px'; };
-const ro = new ResizeObserver(fit); ro.observe($('prevwrap'));
+const fit = () => { for (const [wrap, pags] of [['prevwrap', 'prev'], ['prevwrap2', 'prev2']]) { const w = $(wrap).clientWidth; if (!w) continue; const k = w / 794, n = $(pags).children.length || 1; $(pags).style.transform = `scale(${k})`; $(wrap).style.height = ((1123 * n + 24 * (n - 1)) * k) + 'px'; } };
+const ro = new ResizeObserver(fit); ro.observe($('prevwrap')); ro.observe($('prevwrap2'));
+const previa = (alvo, html) => { const {box, folhas} = montar(html); $(alvo).replaceChildren(...folhas); box.remove(); };
 
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
@@ -500,25 +573,38 @@ $('f').addEventListener('submit', async e => {
   await ready;
   D = readData();
   await fontsReady();
-  const {box, folhas} = montar(D);
-  $('prev').replaceChildren(...folhas); box.remove();
+  previa('prev', sheetHTML(D));
+  if (D.decl) previa('prev2', declaracaoHTML(D)); else $('prev2').replaceChildren();
+  $('procTit').hidden = $('decPrev').hidden = $('pdf2').hidden = $('docx2').hidden = !D.decl;
+  $('confTit').textContent = D.decl ? 'Confira seus documentos' : 'Confira sua procuração';
+  $('pdf').textContent = D.decl ? 'Baixar PDF da procuração' : 'Baixar PDF';
+  $('docx').textContent = D.decl ? 'Procuração em Word' : 'Versão em Word (.docx)';
+  $('afterTit').textContent = D.decl ? 'PDFs salvos no seu aparelho.' : 'PDF salvo no seu aparelho.';
   $('step1').hidden = true; $('step2').hidden = false; $('after').hidden = true; status('');
   $('links').hidden = true; $('sign').disabled = false;
-  if (ASSINATURA_URL) $('signNote').textContent = 'A procuração vai para o Autentique, a plataforma de assinatura eletrônica do escritório. ' + (D.assinam.length > 1 ? 'São duas assinaturas: cada pessoa recebe o seu link.' : D.modo === 'empresa' ? 'Quem assina é o representante da empresa, em seguida, pelo celular.' : D.modo === 'representado' ? 'Quem assina é o representante, em seguida, pelo celular.' : 'Você assina em seguida pelo celular.');
+  if (ASSINATURA_URL) $('signNote').textContent = D.decl
+    ? `A procuração e a declaração vão para o Autentique, a plataforma de assinatura eletrônica do escritório, como dois documentos separados. ${D.assinam.length > 1 ? 'Cada pessoa recebe um link para cada documento.' : 'Cada um tem o seu link de assinatura.'}`
+    : 'A procuração vai para o Autentique, a plataforma de assinatura eletrônica do escritório. ' + (D.assinam.length > 1 ? 'São duas assinaturas: cada pessoa recebe o seu link.' : D.modo === 'empresa' ? 'Quem assina é o representante da empresa, em seguida, pelo celular.' : D.modo === 'representado' ? 'Quem assina é o representante, em seguida, pelo celular.' : 'Você assina em seguida pelo celular.');
   fit(); window.scrollTo({top: 0, behavior: 'smooth'}); $('step2').querySelector('h2').focus?.();
-  pdfJob = makePdf(); pdfJob.catch(() => {});        // prepara o PDF enquanto a pessoa lê
+  // prepara os PDFs enquanto a pessoa lê (um depois do outro, para não pesar no celular)
+  pdfJob = makePdf(sheetHTML(D), 'Procuração'); pdfJob.catch(() => {});
+  const dados = D;
+  pdfDec = D.decl ? pdfJob.then(() => makePdf(declaracaoHTML(dados), 'Declaração de hipossuficiência')) : null; pdfDec?.catch(() => {});
 });
 $('back').addEventListener('click', () => { $('step2').hidden = true; $('step1').hidden = false; window.scrollTo({top: 0}); });
 
 $('send').addEventListener('click', () => busy($('send'), 'Preparando o PDF…', async () => {
-  const blob = await pdfJob, name = fileBase() + '.pdf';
-  const file = new File([blob], name, {type: 'application/pdf'});
-  if (navigator.canShare && navigator.canShare({files: [file]})) {
-    try { await navigator.share({files: [file], title: 'Procuração', text: 'Olá! Segue minha procuração preenchida.'}); status('Enviado. Obrigado!'); return; }
+  const docs = [[await pdfJob, fileBase() + '.pdf']];
+  if (D.decl) docs.push([await pdfDec, fileBase('Declaracao') + '.pdf']);
+  const files = docs.map(([blob, name]) => new File([blob], name, {type: 'application/pdf'}));
+  if (navigator.canShare && navigator.canShare({files})) {
+    try { await navigator.share({files, title: 'Procuração', text: D.decl ? 'Olá! Seguem minha procuração e a declaração de hipossuficiência preenchidas.' : 'Olá! Segue minha procuração preenchida.'}); status('Enviado. Obrigado!'); return; }
     catch (err) { if (err.name === 'AbortError') return; }
   }
-  if (await save(blob, name)) {
-    $('wa').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Olá! Preenchi a procuração e vou enviar o PDF em seguida.')}`;
+  let salvos = true;
+  for (const [blob, name] of docs) salvos = await save(blob, name) && salvos;
+  if (salvos) {
+    $('wa').href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(D.decl ? 'Olá! Preenchi a procuração e a declaração de hipossuficiência e vou enviar os PDFs em seguida.' : 'Olá! Preenchi a procuração e vou enviar o PDF em seguida.')}`;
     $('after').hidden = false; $('after').scrollIntoView({behavior: 'smooth', block: 'center'});
   }
 }));
@@ -533,11 +619,13 @@ if (ASSINATURA_URL) {
   }
 }
 const tsReset = () => { if (tsWidget !== null && window.turnstile) { turnstile.reset(tsWidget); tsToken = ''; } };
-/* duas assinaturas (menor assistido ou dois representantes): um link para cada pessoa, sem sair do app */
-function mostrarLinks(links) {
-  $('links').innerHTML = `<p><b>Documento criado. Faltam ${links.length} assinaturas</b>, cada pessoa pelo seu link:</p>` + links.map(l =>
-    `<p><a class="btn" href="${esc(l.link)}" target="_blank" rel="noopener">Assinar: ${esc(l.nome)}</a>
-     <a class="link" href="https://wa.me/?text=${encodeURIComponent('Segue o link para assinar a procuração (' + l.nome + '): ' + l.link)}" target="_blank" rel="noopener">Mandar este link pelo WhatsApp</a></p>`).join('');
+/* mais de um link (duas pessoas, ou procuração e declaração): mostra todos, sem sair do app */
+function mostrarLinks(grupos) {
+  const total = grupos.reduce((n, g) => n + g.links.length, 0);
+  $('links').innerHTML = `<p><b>${grupos.length > 1 ? 'Documentos criados' : 'Documento criado'}. ${total === 1 ? 'Falta 1 assinatura' : `Faltam ${total} assinaturas`}</b>${grupos[0].links.length > 1 ? ', cada pessoa pelo seu link' : ''}:</p>`
+    + grupos.map(g => (g.titulo ? `<p><b>${g.titulo}</b></p>` : '') + g.links.map(l =>
+      `<p><a class="btn" href="${esc(l.link)}" target="_blank" rel="noopener">Assinar${g.titulo ? ' ' + g.doc : ''}: ${esc(l.nome)}</a>
+     <a class="link" href="https://wa.me/?text=${encodeURIComponent(`Segue o link para assinar ${g.doc} (${l.nome}): ${l.link}`)}" target="_blank" rel="noopener">Mandar este link pelo WhatsApp</a></p>`).join('')).join('');
   $('links').hidden = false; $('links').scrollIntoView({behavior: 'smooth', block: 'center'});
 }
 $('sign').addEventListener('click', () => busy($('sign'), 'Preparando a assinatura…', async () => {
@@ -545,16 +633,25 @@ $('sign').addEventListener('click', () => busy($('sign'), 'Preparando a assinatu
   const fd = new FormData();
   fd.append('pdf', await pdfJob, 'procuracao.pdf'); fd.append('nome', D.nome); fd.append('cpf', D.cpf);
   if (D.modo) { fd.append('modo', D.modo); D.reps.forEach((r, i) => { const pre = i ? 'rep2' : 'rep'; fd.append(pre + 'Nome', r.nome); fd.append(pre + 'Cpf', r.cpf); }); }
+  if (D.decl) fd.append('declaracao', await pdfDec, 'declaracao.pdf');
   if (tsToken) fd.append('turnstile', tsToken);
   let r, j = {};
   try { r = await fetch(ASSINATURA_URL.replace(/\/$/, '') + '/assinar', {method: 'POST', body: fd}); j = await r.json().catch(() => ({})); }
   catch { status('Sem conexão com o serviço de assinatura. Verifique a internet ou envie pelo WhatsApp.'); tsReset(); return; }
   if (!r.ok || !j.link) { status(j.erro || 'Não foi possível preparar a assinatura. Envie pelo WhatsApp.'); tsReset(); return; }
-  if (j.links && j.links.length > 1) { mostrarLinks(j.links); status(''); setTimeout(() => { $('sign').disabled = true; }, 0); return; }   // evita criar outro documento
+  if (D.decl || (j.links && j.links.length > 1)) {
+    const grupos = [{titulo: D.decl ? 'Procuração' : '', doc: 'a procuração', links: j.links || [{nome: D.assinam[0].nome, link: j.link}]}];
+    if (j.declaracao) grupos.push({titulo: 'Declaração de hipossuficiência', doc: 'a declaração', links: j.declaracao});
+    mostrarLinks(grupos);
+    status(D.decl && !j.declaracao ? (j.avisoDeclaracao || 'A declaração não foi para o Autentique. Envie o PDF dela pelo WhatsApp.') : '');
+    setTimeout(() => { $('sign').disabled = true; }, 0); return;                     // evita criar outro documento
+  }
   status('Abrindo a assinatura…');
   location.assign(j.link);
 }));
 
 $('pdf').addEventListener('click', () => busy($('pdf'), 'Gerando PDF…', async () => { if (await save(await pdfJob, fileBase() + '.pdf')) status('PDF salvo.'); }));
+$('pdf2').addEventListener('click', () => busy($('pdf2'), 'Gerando PDF…', async () => { if (await save(await pdfDec, fileBase('Declaracao') + '.pdf')) status('PDF da declaração salvo.'); }));
+$('docx2').addEventListener('click', () => busy($('docx2'), 'Gerando Word…', async () => { if (await save(await makeDocxDecl(), fileBase('Declaracao') + '.docx')) status('Declaração em Word salva.'); }));
 $('docx').addEventListener('click', () => busy($('docx'), 'Gerando Word…', async () => { if (await save(await makeDocx(), fileBase() + '.docx')) status('Arquivo Word salvo.'); }));
 }
