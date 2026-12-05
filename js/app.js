@@ -6,6 +6,16 @@ const CIDADE_ASSINATURA = 'Sarandi';         // cidade que aparece antes da data
 const ASSINATURA_URL = 'https://procuracao-assinatura.jatolino.workers.dev';             // endereço do servidor da assinatura (pasta worker/); vazio esconde o botão "Assinar agora"
 const TURNSTILE_SITEKEY = '';                // chave pública do Turnstile (anti-robô da Cloudflare); vazio desliga
 
+/* advogados que podem ser outorgados. "sociedade": menção à sociedade unipessoal e nota de rodapé. */
+const ADVOGADOS = {
+  emerson: {curto: 'Dr. Emerson Rogério de Oliveira Farias', nome: 'EMERSON ROGÉRIO DE OLIVEIRA FARIAS', F: false, oab: '65.701', subsecao: 'Maringá/PR', email: 'emerson@emersonfarias.adv.br', sociedade: true},
+  vanessa: {curto: 'Dra. Vanessa Moreti da Silva Marangoni', nome: 'VANESSA MORETI DA SILVA MARANGONI', F: true, oab: '132.792', subsecao: 'Maringá/PR', email: 'vanessamoreti@emersonfarias.adv.br'},
+};
+/* o escritório escolhe pelo link: ?adv=vanessa ou ?adv=ambos; sem nada, o Dr. Emerson */
+const ESCOLHAS = {emerson: ['emerson'], vanessa: ['vanessa'], ambos: ['emerson', 'vanessa']};
+const ESCRITORIO = 'com escritório profissional sito à Rua Castro Alves, n° 903 - Jardim Independência, na cidade e Comarca de Sarandi/PR, telefone: (44) 3101-0454, e-mail: ';
+const EMAIL_ESCRITORIO = 'contato@emersonfarias.adv.br';
+
 const $ = id => document.getElementById(id);
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -13,17 +23,35 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 const upper = s => clean(s).toLocaleUpperCase('pt-BR');
 
+const pedido = String(new URLSearchParams(location.search).get('adv') || '').trim().toLowerCase();
+const escolha = Object.hasOwn(ESCOLHAS, pedido) ? pedido : 'emerson';
+const advs = ESCOLHAS[escolha].map(k => ({id: k, ...ADVOGADOS[k]}));
+/* concordância do texto com quem foi escolhido */
+const outorgados = (() => {
+  const um = advs.length === 1, f = advs.every(a => a.F);
+  return um ? {titulo: f ? 'OUTORGADA' : 'OUTORGADO', ADVOGADO: f ? 'sua advogada a outorgada' : 'seu advogado o outorgado', atuar: 'atuar', apresentar: 'apresentar', possa: 'possa'}
+    : {titulo: f ? 'OUTORGADAS' : 'OUTORGADOS', ADVOGADO: f ? 'suas advogadas as outorgadas' : 'seus advogados os outorgados', atuar: 'atuarem', apresentar: 'apresentarem', possa: 'possam'};
+})();
+/* qualificação do advogado, depois do nome; "nota" marca onde vai a chamada da nota de rodapé */
+const qualifAdv = (a, nota = '') => `${a.F ? 'advogada' : 'advogado'}, regularmente ${a.F ? 'inscrita' : 'inscrito'} na Ordem dos Advogados do Brasil sob n° ${a.oab} - Subseção de ${a.subsecao}${a.sociedade ? ', integrante de sociedade unipessoal de advocacia' + nota : ''}`;
+if (escolha !== 'emerson') {
+  $('advInfo').textContent = advs.length > 1 ? `Advogados que vão atuar: ${advs.map(a => a.curto).join(' e ')}.` : `${advs[0].F ? 'Advogada' : 'Advogado'} que vai atuar: ${advs[0].curto}.`;
+  $('advInfo').hidden = false;
+}
+
 for (const s of document.querySelectorAll('select.uf')) s.innerHTML = UFS.map(u => `<option${u === s.dataset.def ? ' selected' : ''}>${u}</option>`).join('');
 
 /* ---- modelo Word do escritório (gerado por tools/preparar_modelo.py) ---- */
 const bgData = 'img/timbrado.png';
-let zipTpl = null, docXml = '', stylesXml = '';
+let zipTpl = null, docXml = '', stylesXml = '', relsXml = '', notasXml = '';
 const ready = (async () => {
   const r = await fetch('modelo/procuracao.docx');
   if (!r.ok) throw new Error('modelo ' + r.status);
   zipTpl = await JSZip.loadAsync(await r.arrayBuffer());
   docXml = await zipTpl.file('word/document.xml').async('string');
   stylesXml = await zipTpl.file('word/styles.xml').async('string');
+  relsXml = await zipTpl.file('word/_rels/document.xml.rels').async('string');
+  notasXml = await zipTpl.file('word/footnotes.xml').async('string');
 })();
 ready.catch(() => { $('status').textContent = 'Não foi possível carregar o modelo. Verifique a conexão e recarregue a página.'; });
 
@@ -286,10 +314,10 @@ function sheetHTML(D) {
     <p class="c"><b>PROCURAÇÃO <i>“AD-JUDICIA ET EXTRA”</i></b></p><div class="gap"></div>
     <p class="tit"><b>OUTORGANTE</b></p>
     <p><b>${esc(D.nome)}</b>${inteiro(D.qualif)}${D.reps.map(r => `${esc(r.antes)}<b>${esc(r.nome)}</b>${inteiro(r.depois)}`).join('')}</p><div class="gap"></div>
-    <p class="tit"><b>OUTORGADO</b></p>
-    <p><b>EMERSON ROGÉRIO DE OLIVEIRA FARIAS,</b> advogado, regularmente inscrito na Ordem dos Advogados do Brasil sob n° 65.701 - Subseção de Maringá/PR, integrante de sociedade unipessoal de advocacia<sup>1</sup>, e-mail: <a>emerson@emersonfarias.adv.br</a>, com escritório profissional sito à Rua Castro Alves, n° 903 - Jardim Independência, na cidade e Comarca de Sarandi/PR, telefone: (44) 3101-0454, e-mail: <a>contato@emersonfarias.adv.br</a>.</p><div class="gap"></div>
+    <p class="tit"><b>${outorgados.titulo}</b></p>
+    ${advs.map(a => `<p><b>${esc(a.nome)},</b> ${qualifAdv(a, '<sup>1</sup>')}, e-mail: <a>${esc(a.email)}</a>, ${ESCRITORIO}<a>${EMAIL_ESCRITORIO}</a>.</p>`).join('')}<div class="gap"></div>
     <p class="tit"><b>PODERES:</b></p>
-    <p>Pelo presente instrumento particular mandato, ${o} outorgante nomeia e constitui seu advogado o outorgado, a quem confere poderes, inerentes ao bom e fiel cumprimento deste, para o foro em geral, com a cláusula <i>“ad-judicia”</i> e <i>“et-extra”</i>, para atuar a seu favor onde com esta se apresentar, defendendo os interesses e direitos ${d_} outorgante e possa realizar todos os atos que se fizerem necessários para seu regular desenvolvimento e execução, conforme estipulado no artigo 105 do CPC, em qualquer processo administrativo ou judicial onde ${o} outorgante figure como réu, assistente, opoente ou de qualquer forma interessada, podendo propor as ações competentes e defendê-${lo} nas contrárias, ínsitas ao Direito Público, Privado ou Difuso/Misto, usando dos recursos legais e acompanhando-os.</p>
+    <p>Pelo presente instrumento particular mandato, ${o} outorgante nomeia e constitui ${outorgados.ADVOGADO}, a quem confere poderes, inerentes ao bom e fiel cumprimento deste, para o foro em geral, com a cláusula <i>“ad-judicia”</i> e <i>“et-extra”</i>, para ${outorgados.atuar} a seu favor onde com esta se ${outorgados.apresentar}, defendendo os interesses e direitos ${d_} outorgante e ${outorgados.possa} realizar todos os atos que se fizerem necessários para seu regular desenvolvimento e execução, conforme estipulado no artigo 105 do CPC, em qualquer processo administrativo ou judicial onde ${o} outorgante figure como réu, assistente, opoente ou de qualquer forma interessada, podendo propor as ações competentes e defendê-${lo} nas contrárias, ínsitas ao Direito Público, Privado ou Difuso/Misto, usando dos recursos legais e acompanhando-os.</p>
     <p>Confere-lhes, ainda, <b>poderes especiais</b> (art. 105, <i>caput, in fine,</i> CPC) para: receber citação, requerer, alegar e assinar o que convier, arrolar, inquirir e reinquirir testemunhas, fazer defesas orais e escritas, interpor recursos, firmar acordos, desistir, transigir, confessar, renunciar ao direito em que se funda a ação, propor e ratificar queixas ou representações criminais (art. 44 do CPP), receber notificações, firmar compromissos, receber, passar e dar quitações, requerer busca e apreensões, produzir todas e quaisquer espécies de provas, requerer certidões, assinar declarações – inclusive declaração de hipossuficiência -, compromissos e termos de inventariante, promover o levantamento e restituição de quaisquer valores depositados - inclusive os depositados a título de fiança - , podendo para o bom e fiel desempenho deste, praticar todos os atos necessários, como representar ${o} outorgante perante órgãos privados ou públicos sejam eles, Federais, Estaduais ou Municipais, e inclusive substabelecer, com ou sem reserva de poderes.</p><div class="gap"></div>
     <div class="assin">
     <p>${esc(CIDADE_ASSINATURA)}, ${esc(D.data)}.</p><div class="gap"></div><div class="gap"></div>
@@ -297,7 +325,7 @@ function sheetHTML(D) {
     <p class="c"><b>CPF ${inteiro(a.cpf)}</b></p>${a.papel ? `<p class="c">${esc(a.papel)}</p>` : ''}`).join('<div class="gap"></div><div class="gap"></div>')}
     </div>
   </div>
-  <div class="fn"><sup>1</sup> EMERSON ROGÉRIO FARIAS – SOCIEDADE UNIPESSOAL DE ADVOCACIA, inscrito na OAB/PR sob nº 8.472 e no CNPJ/MF sob nº 32.736.293/0001-66.</div>`;
+  ${advs.some(a => a.sociedade) ? '<div class="fn"><sup>1</sup> EMERSON ROGÉRIO FARIAS – SOCIEDADE UNIPESSOAL DE ADVOCACIA, inscrito na OAB/PR sob nº 8.472 e no CNPJ/MF sob nº 32.736.293/0001-66.</div>' : ''}`;
 }
 
 const fontsReady = () => Promise.all(['400 14.67px "EB Garamond"','700 14.67px "EB Garamond"','italic 400 14.67px "EB Garamond"','italic 700 14.67px "EB Garamond"'].map(f => document.fonts.load(f, 'Ação'))).catch(() => {});
@@ -405,16 +433,34 @@ function assinaturasDocx(xml) {
   return xml.replace(pNome + pCpf, () => blocos.join(D.assinam.length > 1 ? vazio : vazio + vazio));
 }
 
+/* outorgado no Word: o parágrafo do Dr. Emerson é o do modelo; os demais copiam o formato dele */
+function advogadosDocx(xml) {
+  const modelo = [...xml.matchAll(/<w:p[ >](?:(?!<w:p[ >]).)*?<\/w:p>/gs)].map(m => m[0]).find(p => p.includes(ADVOGADOS.emerson.nome));
+  if (!modelo) throw new Error('modelo sem o parágrafo do outorgado');
+  const ppr = (modelo.match(/<w:pPr>.*?<\/w:pPr>/s) || [''])[0], contato = [...modelo.matchAll(/<w:hyperlink r:id="(\w+)"/g)][1][1];
+  const fonte = '<w:rFonts w:ascii="Garamond" w:hAnsi="Garamond"/>';
+  const run = (t, extra = '') => `<w:r><w:rPr>${fonte}${extra}</w:rPr><w:t xml:space="preserve">${t}</w:t></w:r>`;
+  const link = (id, t) => `<w:hyperlink r:id="${id}" w:history="1"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/>${fonte}</w:rPr><w:t>${t}</w:t></w:r></w:hyperlink>`;
+  const paragrafos = advs.map(a => a.id === 'emerson' ? modelo
+    : `<w:p>${ppr}${run(esc(a.nome) + ', ', '<w:b/><w:bCs/>')}${run(esc(qualifAdv(a)) + ', e-mail: ')}${link('rIdAdv' + a.id, esc(a.email))}${run(', ' + ESCRITORIO)}${link(contato, EMAIL_ESCRITORIO)}${run('.')}</w:p>`);
+  return xml.replace(modelo, () => paragrafos.join(''));
+}
+const relsDocx = () => relsXml.replace('</Relationships>', () => advs.filter(a => a.id !== 'emerson').map(a => `<Relationship Id="rIdAdv${a.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="mailto:${esc(a.email)}" TargetMode="External"/>`).join('') + '</Relationships>');
+
 async function makeDocx() {
   const xe = s => esc(s);
   let qualif = inteiroDocx(D.qualif);
   const run = negrito => `<w:r><w:rPr><w:rFonts w:ascii="Garamond" w:hAnsi="Garamond"/>${negrito ? '<w:b/>' : ''}</w:rPr><w:t xml:space="preserve">`;
   for (const r of D.reps) qualif += `${xe(r.antes)}</w:t></w:r>${run(true)}${xe(r.nome)}</w:t></w:r>${run(false)}${inteiroDocx(r.depois)}`;
-  const xml = assinaturasDocx(docXml).replaceAll('{{NOME}}', () => xe(D.nome)).replace('{{QUALIF}}', () => qualif).replace('{{DATA}}', () => xe(D.data))
+  const base = advogadosDocx(docXml).replace('{{OUTORGADO}}', outorgados.titulo).replace('{{ADVOGADO}}', outorgados.ADVOGADO)
+    .replace('{{atuar}}', outorgados.atuar).replace('{{apresentar}}', outorgados.apresentar).replace('{{possa}}', outorgados.possa);
+  const xml = assinaturasDocx(base).replaceAll('{{NOME}}', () => xe(D.nome)).replace('{{QUALIF}}', () => qualif).replace('{{DATA}}', () => xe(D.data))
     .replaceAll('{{o}}', D.o).replaceAll('{{do}}', D.do).replaceAll('{{lo}}', D.lo).replace('Sarandi, ', () => xe(CIDADE_ASSINATURA) + ', ');
   zipTpl.file('word/document.xml', xml);
-  // com duas assinaturas, letra e entrelinha um pouco menores (no estilo Normal) para caber melhor
-  zipTpl.file('word/styles.xml', D.assinam.length > 1 ? stylesXml.replace(/<w:style [^>]*w:styleId="Normal".*?<\/w:style>/s, st => st.replace('w:line="276"', 'w:line="252"').replace(/(<w:sz(Cs)? w:val=")22"/g, (m, pre) => pre + '21"')) : stylesXml);
+  zipTpl.file('word/_rels/document.xml.rels', relsDocx());
+  zipTpl.file('word/footnotes.xml', advs.some(a => a.sociedade) ? notasXml : notasXml.replace(/<w:footnote [^>]*w:id="1"[^>]*>.*?<\/w:footnote>/s, ''));
+  // com duas assinaturas ou dois advogados, letra e entrelinha um pouco menores (estilo Normal) para caber melhor
+  zipTpl.file('word/styles.xml', D.assinam.length > 1 || advs.length > 1 ? stylesXml.replace(/<w:style [^>]*w:styleId="Normal".*?<\/w:style>/s, st => st.replace('w:line="276"', 'w:line="252"').replace(/(<w:sz(Cs)? w:val=")22"/g, (m, pre) => pre + '21"')) : stylesXml);
   return zipTpl.generateAsync({type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
 
